@@ -1,9 +1,7 @@
 # Lint a repo's workflows with the tools napari uses: jactionlint finds mistakes
-# and zizmor finds security problems. test.yml runs this for each package.
+# and zizmor finds security problems. ci.yml runs this for each package.
 name: lint workflows
 
-# No concurrency here: a called workflow shares the caller's group, and would
-# cancel its own caller.
 on:
   workflow_call:
 

@@ -1,0 +1,19 @@
+# Check the shared workflows themselves.
+name: self check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  workflows:
+    uses: $/.github/workflows/lint_workflows.yml
+    permissions:
+      contents: read

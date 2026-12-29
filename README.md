@@ -5,21 +5,32 @@ Files shared by the [ndev-kit](https://github.com/ndev-kit) packages.
 | What | How a repo gets it |
 |---|---|
 | Issue and pull request templates, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` | Automatically, unless it has its own. One file in a repo's own `.github/ISSUE_TEMPLATE/` turns off all of the shared issue templates |
-| Tests, lint, package build and workflow checks with jactionlint and zizmor (`test.yml`), daily tests (`scheduled.yml`) | By calling them, as below |
+| The workflows | By calling them, as below |
 
 Dependabot and pre-commit configuration can't be shared, so each repo has its own.
 
-## Using the workflows
+## Workflows
 
-`.github/workflows/test_and_deploy.yml`. PyPI's trusted publisher is tied to this file name, and publishing can't move to a shared workflow.
+| Workflow | What it does |
+|---|---|
+| `lint.yml` | Runs the repo's pre-commit hooks |
+| `lint_workflows.yml` | Checks the repo's workflows with jactionlint and zizmor. Skipped on release tags |
+| `test.yml` | Runs the tests on Linux, Windows and macOS. Release tags skip macOS, because a release can't wait for a runner |
+| `build.yml` | Builds the package and checks it |
+| **`ci.yml`** | All of the above |
+| **`cron.yml`** | `test.yml` with napari pre-releases, and an issue when it fails |
+| `self_check.yml` | Checks this repo only |
+
+Each repo has three files of its own, which call the two in bold.
+
+`.github/workflows/ci.yml`:
 
 ```yaml
-name: tests
+name: ci
 
 on:
   push:
     branches: [main]
-    tags: ["v*"]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -32,7 +43,30 @@ permissions: {}
 
 jobs:
   ci:
-    uses: ndev-kit/.github/.github/workflows/test.yml@v1
+    uses: ndev-kit/.github/.github/workflows/ci.yml@v1
+    permissions:
+      contents: read
+      id-token: write # codecov OIDC
+    with:
+      package: ndevio
+      python-versions: '["3.11", "3.12", "3.13"]'
+      markers: not network
+```
+
+`.github/workflows/release.yml`. Publishing stays in each repo, because PyPI's trusted publishing doesn't support shared workflows. PyPI knows this file by name, so add `release.yml` as a trusted publisher there before the first release with it.
+
+```yaml
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions: {}
+
+jobs:
+  ci:
+    uses: ndev-kit/.github/.github/workflows/ci.yml@v1
     permissions:
       contents: read
       id-token: write # codecov OIDC
@@ -41,10 +75,10 @@ jobs:
       python-versions: '["3.11", "3.12", "3.13"]'
       markers: not network
 
-  deploy:
+  publish:
     needs: ci
     runs-on: ubuntu-latest
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    timeout-minutes: 10
     permissions:
       id-token: write # PyPI trusted publishing
     steps:
@@ -55,17 +89,17 @@ jobs:
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
 ```
 
-`.github/workflows/test_scheduled.yml`. Keep this file name too: the workflow uses it to stop GitHub from turning the schedule off.
+`.github/workflows/cron.yml`. Keep this name: the workflow uses it to stop GitHub from turning the schedule off.
 
 ```yaml
-name: scheduled tests
+name: cron
 
 on:
   schedule:
     - cron: "23 9 * * *"
   workflow_dispatch:
   pull_request:
-    paths: [.github/workflows/test_scheduled.yml]
+    paths: [.github/workflows/cron.yml]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -74,22 +108,25 @@ concurrency:
 permissions: {}
 
 jobs:
-  ci:
+  cron:
     if: github.repository_owner == 'ndev-kit' || github.event_name == 'workflow_dispatch'
-    uses: ndev-kit/.github/.github/workflows/scheduled.yml@v1
+    uses: ndev-kit/.github/.github/workflows/cron.yml@v1
     permissions:
       contents: read
+      id-token: write # asked for by the shared test workflow
       actions: write # keep the schedule enabled
       issues: write # report failures
+    with:
+      package: ndevio
 ```
 
 | Input | Default | |
 |---|---|---|
-| `package` | required | Import name, for coverage (`test.yml` only) |
-| `python-versions` | 3.11 to 3.14 | JSON list for Linux; must include 3.13 (`test.yml` only) |
+| `package` | required | Import name, for coverage |
+| `python-versions` | 3.11 to 3.14 | JSON list for Linux; must include 3.13 (`ci.yml` only) |
 | `markers` | all tests | pytest `-m` expression |
 | `napari` | `true` | `false` for a package whose tests need no Qt, display or napari |
-| `macos` | `true` | `false` if the tests can't run on GitHub's Macs. Release tags never test macOS |
+| `macos` | `true` | `false` if the tests can't run on GitHub's Macs |
 
 ## Changing a workflow
 

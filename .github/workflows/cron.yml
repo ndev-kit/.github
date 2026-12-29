@@ -1,18 +1,22 @@
 # Test a package against the newest release of everything, or napari's
 # pre-release when that is newer. Opens one issue in the calling repo when it
-# fails and closes it on recovery. Each repo calls this from its own
-# test_scheduled.yml; the README has the file to copy.
-name: scheduled
+# fails and closes it on recovery. Each repo calls this from its own cron.yml;
+# the README has the file to copy.
+name: cron
 
 on:
   workflow_call:
     inputs:
+      package:
+        description: Import name of the package, for coverage
+        type: string
+        required: true
       markers:
-        description: pytest -m expression, e.g. "not skip_ci"
+        description: pytest -m expression, e.g. "not network"
         type: string
         default: ""
       napari:
-        description: Whether the tests need napari, Qt and a display
+        description: Whether the tests need Qt and a display
         type: boolean
         default: true
       macos:
@@ -24,49 +28,18 @@ permissions: {}
 
 jobs:
   test:
-    name: ${{ matrix.platform }}
-    runs-on: ${{ matrix.platform }}
-    timeout-minutes: 20
+    uses: $/.github/workflows/test.yml
     permissions:
       contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        platform: ${{ fromJSON(inputs.macos && '["ubuntu-latest", "windows-latest", "macos-latest"]' || '["ubuntu-latest", "windows-latest"]') }}
-
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          python-version: "3.13"
-          activate-environment: true
-
-      - uses: pyvista/setup-headless-display-action@10e6efb97af3cd1523828f0e22c39f0e4567f3e4 # v5.2.0
-        if: inputs.napari
-        with:
-          qt: true
-          wm: herbstluftwm
-
-      - name: Install
-        if: ${{ !inputs.napari }}
-        run: uv pip install -e . --group dev
-
-      # A `>=X.YrcN` specifier is not enough: uv still prefers a stable release
-      - name: Install, allowing napari pre-releases
-        if: inputs.napari
-        run: uv pip install -e . --group dev --prerelease-package napari=allow
-
-      - name: List versions
-        run: uv pip list
-
-      - name: Test
-        shell: bash
-        env:
-          MARKERS: ${{ inputs.markers }}
-        run: pytest -v --color=yes -m "$MARKERS"
+      id-token: write # test.yml asks for it, though coverage is off here
+    with:
+      package: ${{ inputs.package }}
+      python-versions: '["3.13"]'
+      markers: ${{ inputs.markers }}
+      napari: ${{ inputs.napari }}
+      macos: ${{ inputs.macos }}
+      prereleases: ${{ inputs.napari }}
+      coverage: false
 
   report:
     needs: test
@@ -101,4 +74,4 @@ jobs:
       # GitHub turns schedules off after 60 days without a commit
       - name: Keep the schedule enabled
         if: always()
-        run: gh api -X PUT "repos/$GH_REPO/actions/workflows/test_scheduled.yml/enable"
+        run: gh api -X PUT "repos/$GH_REPO/actions/workflows/cron.yml/enable"
