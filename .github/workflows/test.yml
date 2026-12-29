@@ -1,0 +1,108 @@
+# Lint, test and build a package. Each repo calls this from its own
+# test_and_deploy.yml; the README has the file to copy.
+#
+# Publishing can't move here: PyPI's trusted publishing doesn't support reusable
+# workflows. The build ends up in the calling run as the artifact "Packages".
+name: test
+
+on:
+  workflow_call:
+    inputs:
+      package:
+        description: Import name of the package, for coverage
+        type: string
+        required: true
+      python-versions:
+        description: JSON list of versions to test on Linux. Must include 3.13
+        type: string
+        default: '["3.11", "3.12", "3.13", "3.14"]'
+      markers:
+        description: pytest -m expression, e.g. "not network"
+        type: string
+        default: ""
+      napari:
+        description: Whether the tests need Qt and a display
+        type: boolean
+        default: true
+      macos:
+        description: Whether to test on macOS
+        type: boolean
+        default: true
+
+permissions: {}
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uvx prek run --all-files --show-diff-on-failure
+
+  test:
+    name: ${{ matrix.platform }} py${{ matrix.python-version }}
+    runs-on: ${{ matrix.platform }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # codecov OIDC
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [ubuntu-latest]
+        python-version: ${{ fromJSON(inputs.python-versions) }}
+        include:
+          - platform: windows-latest
+            python-version: "3.13"
+          # Without macOS this repeats ubuntu, which adds no job. Tags skip it
+          # because a release can't wait for a macOS runner.
+          - platform: ${{ inputs.macos && !startsWith(github.ref, 'refs/tags/v') && 'macos-latest' || 'ubuntu-latest' }}
+            python-version: "3.13"
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ matrix.python-version }}
+          activate-environment: true
+
+      - uses: pyvista/setup-headless-display-action@10e6efb97af3cd1523828f0e22c39f0e4567f3e4 # v5.2.0
+        if: inputs.napari
+        with:
+          qt: true
+          wm: herbstluftwm
+
+      # no lockfile, so this gets the versions a new user gets
+      - name: Install
+        run: uv pip install -e . --group dev
+
+      - name: Test
+        shell: bash
+        env:
+          MARKERS: ${{ inputs.markers }}
+          PACKAGE: ${{ inputs.package }}
+        run: pytest -v --color=yes -m "$MARKERS" --cov="$PACKAGE" --cov-report=xml
+
+      - uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
+        with:
+          use_oidc: true
+
+  build-and-inspect-package:
+    name: Build & inspect package.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the version comes from the tags
+          persist-credentials: false
+      - uses: hynek/build-and-inspect-python-package@67230f7b8410ae0052b39c1efc89d89fff43ff10 # v3.0.2

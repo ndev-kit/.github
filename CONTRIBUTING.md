@@ -1,0 +1,50 @@
+# Contributing to ndev-kit
+
+Thank you for your interest in contributing! This applies to every [ndev-kit](https://github.com/ndev-kit) package. If a repository has its own `CONTRIBUTING.md`, that one comes first.
+
+Bug reports, ideas and questions are welcome as issues in the package's repository. For anything bigger than a small fix, please open an issue before you start, so we can agree on the approach.
+
+## Set up
+
+Fork and clone the repository, then install it with [uv](https://docs.astral.sh/uv/):
+
+```bash
+git clone https://github.com/<your-name>/<package>.git
+cd <package>
+uv venv -p 3.13
+uv pip install -e . --group dev
+```
+
+Activate the environment with `source .venv/bin/activate`, or `.venv\Scripts\activate` on Windows.
+
+There is no lockfile on purpose: we test the versions a new user would get.
+
+## Test
+
+```bash
+pytest -v
+```
+
+Tests that open a napari viewer need a real display. In some packages, tests marked `network` download sample data. Leave them out with `pytest -m "not network"`.
+
+Please add a test for a bug you fix or a feature you add.
+
+## Lint
+
+CI runs the same checks:
+
+```bash
+uvx prek run --all-files
+```
+
+To run them on every commit, use `uvx prek install` once.
+
+## Design
+
+- **Everything works without the user interface.** Put the logic in plain functions and keep widgets as thin wrappers around them. Core modules don't import Qt or napari, except for type hints.
+- **Import slow things late,** such as Qt and napari widgets, so that napari starts fast.
+- **Settings are napari plugin preferences,** declared in `napari.yaml` under `contributions.configurations`.
+
+## Pull requests
+
+Say what the change does and why, and link the issue it closes. A screenshot helps for anything visible. CI tests Linux, Windows and usually macOS. If a macOS job is cancelled after 15 minutes without running, GitHub had no machine free and it isn't your change.
