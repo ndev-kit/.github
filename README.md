@@ -126,6 +126,7 @@ jobs:
 | `markers` | all tests | pytest `-m` expression |
 | `napari` | `true` | `false` for a package whose tests need no Qt, display or napari |
 | `macos` | `true` | `false` if the tests can't run on GitHub's Macs |
+| `lowest-direct` | `false` | `true` to also test the oldest versions `pyproject.toml` allows, on the first of `python-versions` (`ci.yml` only). Every requirement needs a minimum first, in the dev group too |
 
 ## pre-commit.ci
 

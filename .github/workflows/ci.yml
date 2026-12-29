@@ -27,6 +27,10 @@ on:
         description: Whether to test on macOS
         type: boolean
         default: true
+      lowest-direct:
+        description: Whether to also test the oldest versions the package allows
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -50,6 +54,7 @@ jobs:
       markers: ${{ inputs.markers }}
       napari: ${{ inputs.napari }}
       macos: ${{ inputs.macos }}
+      lowest-direct: ${{ inputs.lowest-direct }}
 
   build:
     uses: $/.github/workflows/build.yml

@@ -24,6 +24,10 @@ on:
         description: Whether to test on macOS
         type: boolean
         default: true
+      lowest-direct:
+        description: Whether to also test the oldest versions the package allows
+        type: boolean
+        default: false
       prereleases:
         description: Whether to use napari's pre-release when it is newer
         type: boolean
@@ -37,7 +41,7 @@ permissions: {}
 
 jobs:
   pytest:
-    name: ${{ matrix.platform }} py${{ matrix.python-version }}
+    name: ${{ matrix.platform }} py${{ matrix.python-version }}${{ matrix.resolution == 'lowest-direct' && ' lowest-direct' || '' }}
     runs-on: ${{ matrix.platform }}
     timeout-minutes: 20
     permissions:
@@ -48,7 +52,12 @@ jobs:
       matrix:
         platform: [ubuntu-latest]
         python-version: ${{ fromJSON(inputs.python-versions) }}
+        resolution: [highest]
         include:
+          # When this is off, it repeats a job from above, which adds nothing
+          - platform: ubuntu-latest
+            python-version: ${{ fromJSON(inputs.python-versions)[0] }}
+            resolution: ${{ inputs.lowest-direct && 'lowest-direct' || 'highest' }}
           - platform: windows-latest
             python-version: "3.13"
           # Without macOS this repeats ubuntu, which adds no job. Tags skip it
@@ -78,6 +87,7 @@ jobs:
         env:
           MARKERS: ${{ inputs.markers }}
           PACKAGE: ${{ inputs.package }}
+          UV_RESOLUTION: ${{ matrix.resolution || 'highest' }}
         run: >
           uv run ${{ inputs.prereleases && '--prerelease-package napari=allow' || '' }}
           pytest -v --color=yes -m "$MARKERS" --cov="$PACKAGE" --cov-report=xml
