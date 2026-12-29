@@ -11,27 +11,24 @@ Fork and clone the repository, then install it with [uv](https://docs.astral.sh/
 ```bash
 git clone https://github.com/<your-name>/<package>.git
 cd <package>
-uv venv -p 3.13
-uv pip install -e . --group dev
+uv sync -p 3.13
 ```
 
-Activate the environment with `source .venv/bin/activate`, or `.venv\Scripts\activate` on Windows.
-
-There is no lockfile on purpose: we test the versions a new user would get.
+We don't commit a lockfile, because we want to test the versions a new user would get. To update yours to the newest versions, use `uv sync --upgrade`.
 
 ## Test
 
 ```bash
-pytest -v
+uv run pytest
 ```
 
-Tests that open a napari viewer need a real display. In some packages, tests marked `network` download sample data. Leave them out with `pytest -m "not network"`.
+Tests that open a napari viewer need a real display. In some packages, tests marked `network` download sample data. Leave them out with `uv run pytest -m "not network"`.
 
 Please add a test for a bug you fix or a feature you add.
 
 ## Lint
 
-CI runs the same checks:
+[pre-commit.ci](https://pre-commit.ci) checks every pull request and pushes the fixes it can make to your branch, so `git pull` afterwards. To run the same checks yourself:
 
 ```bash
 uvx prek run --all-files

@@ -13,7 +13,6 @@ Dependabot and pre-commit configuration can't be shared, so each repo has its ow
 
 | Workflow | What it does |
 |---|---|
-| `lint.yml` | Runs the repo's pre-commit hooks |
 | `lint_workflows.yml` | Checks the repo's workflows with jactionlint and zizmor. Skipped on release tags |
 | `test.yml` | Runs the tests on Linux, Windows and macOS. Release tags skip macOS, because a release can't wait for a runner |
 | `build.yml` | Builds the package and checks it |
@@ -127,6 +126,23 @@ jobs:
 | `markers` | all tests | pytest `-m` expression |
 | `napari` | `true` | `false` for a package whose tests need no Qt, display or napari |
 | `macos` | `true` | `false` if the tests can't run on GitHub's Macs |
+
+## pre-commit.ci
+
+[pre-commit.ci](https://pre-commit.ci) runs each repo's pre-commit hooks on pull requests and pushes the fixes. It is a GitHub app, so it has no workflow file here. It has to be installed once, by an owner of the organization:
+
+1. Open [github.com/apps/pre-commit-ci](https://github.com/apps/pre-commit-ci) and choose **Install** (or **Configure**, if it is installed already).
+2. Choose **ndev-kit**, then **All repositories**, or pick the ones that use it. A new repo has to be added here if you pick them.
+3. Push to a pull request. A check named `pre-commit.ci - pr` should appear. Results are also on [results.pre-commit.ci](https://results.pre-commit.ci).
+
+Each repo's `.pre-commit-config.yaml` needs only this, so that hook updates arrive every three months instead of every week:
+
+```yaml
+ci:
+  autoupdate_schedule: quarterly
+```
+
+On a pull request, comment `pre-commit.ci run` to run it again. After it pushes a fix, `git pull` before you continue.
 
 ## Changing a workflow
 

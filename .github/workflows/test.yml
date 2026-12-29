@@ -64,7 +64,6 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: ${{ matrix.python-version }}
-          activate-environment: true
 
       - uses: pyvista/setup-headless-display-action@10e6efb97af3cd1523828f0e22c39f0e4567f3e4 # v5.2.0
         if: inputs.napari
@@ -72,25 +71,20 @@ jobs:
           qt: true
           wm: herbstluftwm
 
-      # no lockfile, so this gets the versions a new user gets
-      - name: Install
-        if: ${{ !inputs.prereleases }}
-        run: uv pip install -e . --group dev
-
-      # A `>=X.YrcN` specifier is not enough: uv still prefers a stable release
-      - name: Install, allowing napari pre-releases
-        if: inputs.prereleases
-        run: uv pip install -e . --group dev --prerelease-package napari=allow
-
-      - name: List versions
-        run: uv pip list
-
+      # There is no lockfile, so this gets the newest versions. The daily run also
+      # allows napari's pre-releases.
       - name: Test
         shell: bash
         env:
           MARKERS: ${{ inputs.markers }}
           PACKAGE: ${{ inputs.package }}
-        run: pytest -v --color=yes -m "$MARKERS" --cov="$PACKAGE" --cov-report=xml
+        run: >
+          uv run ${{ inputs.prereleases && '--prerelease-package napari=allow' || '' }}
+          pytest -v --color=yes -m "$MARKERS" --cov="$PACKAGE" --cov-report=xml
+
+      - name: List versions
+        if: always()
+        run: uv pip list
 
       - uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
         if: inputs.coverage
