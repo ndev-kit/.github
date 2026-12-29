@@ -14,6 +14,6 @@ permissions: {}
 
 jobs:
   workflows:
-    uses: ./.github/workflows/lint_workflows.yml
+    uses: $/.github/workflows/lint_workflows.yml
     permissions:
       contents: read
