@@ -45,6 +45,10 @@ To run them on every commit, use `uvx prek install` once.
 - **Import slow things late,** such as Qt and napari widgets, so that napari starts fast.
 - **Settings are napari plugin preferences,** declared in `napari.yaml` under `contributions.configurations`.
 
+## Using AI
+
+As a starting point, we follow [napari's AI policy](https://napari.org/stable/developers/contributing/ai.html). In short: use any tools you like, but read, understand and test what you submit, and talk to us yourself, not through a chatbot.
+
 ## Pull requests
 
 Say what the change does and why, and link the issue it closes. A screenshot helps for anything visible. CI tests Linux, Windows and usually macOS. If a macOS job is cancelled after 15 minutes without running, GitHub had no machine free and it isn't your change.
