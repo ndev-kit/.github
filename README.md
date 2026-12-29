@@ -5,7 +5,7 @@ Files shared by the [ndev-kit](https://github.com/ndev-kit) packages.
 | What | How a repo gets it |
 |---|---|
 | Issue and pull request templates, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` | Automatically, unless it has its own. One file in a repo's own `.github/ISSUE_TEMPLATE/` turns off all of the shared issue templates |
-| Tests, lint and package build (`test.yml`), daily tests (`scheduled.yml`) | By calling them, as below |
+| Tests, lint, package build and workflow checks with jactionlint and zizmor (`test.yml`), daily tests (`scheduled.yml`) | By calling them, as below |
 
 Dependabot and pre-commit configuration can't be shared, so each repo has its own.
 

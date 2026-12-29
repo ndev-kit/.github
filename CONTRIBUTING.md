@@ -39,6 +39,8 @@ uvx prek run --all-files
 
 To run them on every commit, use `uvx prek install` once.
 
+If you change a workflow, check it with `uvx jactionlint --profile correctness` and `uvx zizmor .github`.
+
 ## Design
 
 - **Everything works without the user interface.** Put the logic in plain functions and keep widgets as thin wrappers around them. Core modules don't import Qt or napari, except for type hints.
@@ -47,7 +49,9 @@ To run them on every commit, use `uvx prek install` once.
 
 ## Using AI
 
-As a starting point, we follow [napari's AI policy](https://napari.org/stable/developers/contributing/ai.html). In short: use any tools you like, but read, understand and test what you submit, and talk to us yourself, not through a chatbot.
+This is an interim policy, until we write our own. We follow [napari's AI policy](https://napari.org/stable/developers/contributing/ai.html). In short: use any tools you like, but read, understand and test what you submit, and talk to us yourself, not through a chatbot.
+
+There is one exception: a maintainer may have an AI agent open a pull request, if the pull request says so and a maintainer reviews it before it is merged.
 
 ## Pull requests
 

@@ -1,0 +1,52 @@
+# Lint a repo's workflows with the tools napari uses: jactionlint finds mistakes
+# and zizmor finds security problems. test.yml runs this for each package.
+name: lint workflows
+
+# No concurrency here: a called workflow shares the caller's group, and would
+# cancel its own caller.
+on:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  jactionlint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # pinning the action pins jactionlint too
+      - uses: jdx/jactionlint@1342457921f4894b882889c5beaa42ff39d417e4 # v2.7.0
+        with:
+          profile: correctness # security is left to zizmor
+
+  zizmor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Our own workflows may be followed by tag; everything else needs a hash
+      - name: Use the shared configuration unless the repo has its own
+        run: |
+          if [ ! -e .github/zizmor.yml ]; then
+            cat > .github/zizmor.yml <<'EOF'
+          rules:
+            unpinned-uses:
+              config:
+                policies:
+                  ndev-kit/.github/*: ref-pin
+                  "*": hash-pin
+          EOF
+          fi
+      - uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          advanced-security: false # fail the job instead of filling the security tab
+          annotations: true
