@@ -52,12 +52,18 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      RESULT: ${{ needs.test.result }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       TITLE: "[test-bot] scheduled tests are failing"
     steps:
       - name: Open, update or close the issue
         run: |
+          # Judge the jobs that ran: needs.test.result is "abandoned" when no
+          # macOS runner was free, even if another platform failed
+          RESULT=$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" --jq '
+            [.jobs[] | select(.runner_name != "" and .conclusion != null and .conclusion != "skipped") | .conclusion]
+            | if any(. == "failure") then "failure"
+              elif length > 0 and all(. == "success") then "success"
+              else "unclear" end')
           number=$(gh api "repos/$GH_REPO/issues?creator=github-actions%5Bbot%5D&state=open&per_page=100" \
             --jq 'map(select(.title == env.TITLE))[0].number // empty')
           body="Latest failing run: $RUN_URL (updated $(date -u +%F)). This closes itself when the tests pass."

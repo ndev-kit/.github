@@ -43,7 +43,7 @@ permissions: {}
 
 jobs:
   ci:
-    uses: ndev-kit/.github/.github/workflows/ci.yml@v1
+    uses: ndev-kit/.github/.github/workflows/ci.yml@v1 # zizmor: ignore[unpinned-uses]
     permissions:
       contents: read
       id-token: write # codecov OIDC
@@ -66,7 +66,7 @@ permissions: {}
 
 jobs:
   ci:
-    uses: ndev-kit/.github/.github/workflows/ci.yml@v1
+    uses: ndev-kit/.github/.github/workflows/ci.yml@v1 # zizmor: ignore[unpinned-uses]
     permissions:
       contents: read
       id-token: write # codecov OIDC
@@ -110,7 +110,7 @@ permissions: {}
 jobs:
   cron:
     if: github.repository_owner == 'ndev-kit' || github.event_name == 'workflow_dispatch'
-    uses: ndev-kit/.github/.github/workflows/cron.yml@v1
+    uses: ndev-kit/.github/.github/workflows/cron.yml@v1 # zizmor: ignore[unpinned-uses]
     permissions:
       contents: read
       id-token: write # asked for by the shared test workflow
@@ -133,7 +133,7 @@ jobs:
 Repos follow the `v1` tag, so merging here changes nothing for them. Point one repo's `uses:` at your branch to try a change, merge, then move the tag:
 
 ```bash
-git tag -f v1 && git push -f origin v1
+git fetch origin && git tag -f v1 origin/main && git push -f origin v1
 ```
 
 A change that needs edits in the calling repos gets a new tag, `v2`.

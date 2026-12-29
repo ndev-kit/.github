@@ -49,7 +49,7 @@ If you change a workflow, check it with `uvx jactionlint --profile correctness` 
 
 ## Using AI
 
-This is an interim policy, until we write our own. We follow [napari's AI policy](https://napari.org/stable/developers/contributing/ai.html). In short: use any tools you like, but read, understand and test what you submit, and talk to us yourself, not through a chatbot.
+This is an interim policy, until we write our own. We follow [napari's AI policy](https://napari.org/stable/developers/contributing/ai.html). In short: use any tools you like, but read, understand and test what you submit, talk to us yourself, not through a chatbot, and don't let an AI agent open pull requests for you.
 
 There is one exception: a maintainer may have an AI agent open a pull request, if the pull request says so and a maintainer reviews it before it is merged.
 
