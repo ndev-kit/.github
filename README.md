@@ -16,8 +16,9 @@ Dependabot and pre-commit configuration can't be shared, so each repo has its ow
 | `lint_workflows.yml` | Checks the repo's workflows with jactionlint and zizmor. Skipped on release tags |
 | `test.yml` | Runs the tests on Linux, Windows and macOS. Release tags skip macOS, because a release can't wait for a runner |
 | `build.yml` | Builds the package and checks it |
+| `typing.yml` | Checks types with [pyrefly](https://pyrefly.org), in repos that turn it on. Skipped on release tags |
 | **`ci.yml`** | All of the above |
-| **`cron.yml`** | `test.yml` with napari pre-releases, and an issue when it fails |
+| **`cron.yml`** | `test.yml` and `typing.yml` with napari pre-releases, and an issue when one fails |
 | `self_check.yml` | Checks this repo only |
 
 Each repo has three files of its own, which call the two in bold.
@@ -127,6 +128,7 @@ jobs:
 | `napari` | `true` | `false` for a package whose tests need no Qt, display or napari |
 | `macos` | `true` | `false` if the tests can't run on GitHub's Macs |
 | `lowest-direct` | `false` | `true` to also test the oldest versions `pyproject.toml` allows, on the first of `python-versions` (`ci.yml` only). Every requirement needs a minimum first, in the dev group too |
+| `typing` | `false` | `true` to check types. Needs `pyrefly` in the dev group and a `[tool.pyrefly]` table in `pyproject.toml` |
 
 ## pre-commit.ci
 

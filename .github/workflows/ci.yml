@@ -31,6 +31,10 @@ on:
         description: Whether to also test the oldest versions the package allows
         type: boolean
         default: false
+      typing:
+        description: Whether to check types with pyrefly, which must be in the dev group
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -40,6 +44,13 @@ jobs:
   lint-workflows:
     if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
     uses: $/.github/workflows/lint_workflows.yml
+    permissions:
+      contents: read
+
+  # Not on tags either: a new pyrefly finds new errors
+  typing:
+    if: ${{ inputs.typing && !startsWith(github.ref, 'refs/tags/v') }}
+    uses: $/.github/workflows/typing.yml
     permissions:
       contents: read
 

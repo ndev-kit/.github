@@ -23,6 +23,10 @@ on:
         description: Whether to test on macOS
         type: boolean
         default: true
+      typing:
+        description: Whether to check types with pyrefly, which must be in the dev group
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -41,8 +45,16 @@ jobs:
       prereleases: ${{ inputs.napari }}
       coverage: false
 
+  typing:
+    if: inputs.typing
+    uses: $/.github/workflows/typing.yml
+    permissions:
+      contents: read
+    with:
+      prereleases: ${{ inputs.napari }}
+
   report:
-    needs: test
+    needs: [test, typing]
     if: always() && github.event_name == 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -66,7 +78,7 @@ jobs:
               else "unclear" end')
           number=$(gh api "repos/$GH_REPO/issues?creator=github-actions%5Bbot%5D&state=open&per_page=100" \
             --jq 'map(select(.title == env.TITLE))[0].number // empty')
-          body="Latest failing run: $RUN_URL (updated $(date -u +%F)). This closes itself when the tests pass."
+          body="Latest failing run: $RUN_URL (updated $(date -u +%F)). This closes itself when everything passes."
           if [ "$RESULT" = failure ]; then
             if [ -n "$number" ]; then
               gh issue edit "$number" --body "$body"
