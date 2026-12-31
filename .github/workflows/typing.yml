@@ -1,0 +1,30 @@
+# Check types with pyrefly, as configured in the calling repo's pyproject.toml.
+name: typing
+
+on:
+  workflow_call:
+    inputs:
+      prereleases:
+        description: Whether to use napari's pre-release when it is newer
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  pyrefly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+
+      - name: Check types
+        run: uv run ${{ inputs.prereleases && '--prerelease-package napari=allow' || '' }} pyrefly check
